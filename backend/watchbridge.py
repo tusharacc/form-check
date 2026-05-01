@@ -13,6 +13,7 @@ User setup (one-time):
   2. Build and install FormCheckBridge on your iPhone via Xcode.
   3. Open the app on iPhone before starting a FormCheck session.
 """
+import threading
 import time
 from typing import Optional
 
@@ -73,11 +74,13 @@ def _discover_bridge_url() -> str:
 class WatchBridge:
     def __init__(self) -> None:
         self._base_url: Optional[str] = None
+        self._lock = threading.Lock()
         log.info("WatchBridge initialised — bridge URL will be discovered on first call")
 
     def _url(self, path: str) -> str:
-        if self._base_url is None:
-            self._base_url = _discover_bridge_url()
+        with self._lock:
+            if self._base_url is None:
+                self._base_url = _discover_bridge_url()
         return f"{self._base_url}{path}"
 
     def _get(self, path: str, timeout: int) -> Optional[dict]:

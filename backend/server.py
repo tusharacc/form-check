@@ -470,14 +470,9 @@ async def handle_client(websocket) -> None:
                 if video_path is not None and sid is not None:
                     update_session_video(sid, str(video_path))
 
-                # Step 2b — fetch biometrics from companion app (non-blocking wait for HK write)
-                await asyncio.sleep(4)
-                session_bio = await loop.run_in_executor(None, watch.get_session_data)
-                if session_bio and sid is not None:
-                    await loop.run_in_executor(
-                        None,
-                        lambda: update_session_biometrics(sid, **session_bio),
-                    )
+                # Step 2b — biometrics fetched in background after HealthKit write settles
+                session_bio = None
+                _bio_sid = sid  # capture before state reset clears it
 
                 # Step 3 — sample keyframes
                 keyframes = []
@@ -535,14 +530,22 @@ async def handle_client(websocket) -> None:
                     "exercises":  exercises,
                     "total_reps": angle_reps,
                 }
-                if session_bio:
-                    if session_bio.get("calories") is not None:
-                        summary_msg["calories"] = round(session_bio["calories"])
-                    if session_bio.get("avg_hr") is not None:
-                        summary_msg["avg_hr"] = session_bio["avg_hr"]
-                    if session_bio.get("max_hr") is not None:
-                        summary_msg["max_hr"] = session_bio["max_hr"]
                 await websocket.send(json.dumps(summary_msg))
+
+                # Fire-and-forget: fetch biometrics after HealthKit write delay, store in DB
+                async def _store_biometrics(capture_sid: int) -> None:
+                    await asyncio.sleep(4)
+                    bio = await loop.run_in_executor(None, watch.get_session_data)
+                    if bio:
+                        await loop.run_in_executor(
+                            None,
+                            lambda: update_session_biometrics(capture_sid, **bio),
+                        )
+                        slog.info("Biometrics stored for session_id=%d", capture_sid)
+
+                if _bio_sid is not None:
+                    asyncio.create_task(_store_biometrics(_bio_sid))
+
                 slog.info(
                     "session_summary sent — exercises=%s total_reps=%d",
                     exercises, angle_reps,

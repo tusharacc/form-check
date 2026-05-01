@@ -1,7 +1,9 @@
 import HealthKit
 
-/// Manages an HKWorkoutSession (mirrors to Apple Watch) and tracks live heart rate.
-final class WorkoutSession: NSObject {
+/// Manages an HKWorkoutSession on iPhone (iOS 17+) that mirrors to the paired Apple Watch.
+/// Uses HKLiveWorkoutBuilder for real-time calorie accumulation and
+/// HKAnchoredObjectQuery for continuous heart rate streaming from Watch.
+final class WorkoutSession {
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
@@ -18,10 +20,18 @@ final class WorkoutSession: NSObject {
         config.locationType = .indoor
 
         do {
-            let (sess, bldr) = try await store.startWatchApp(toHandle: config)
-            session = sess
-            builder = bldr
-            try await bldr.beginCollection(at: .now)
+            // iOS 17+: HKWorkoutSession created on iPhone mirrors automatically to paired Watch
+            let session = try HKWorkoutSession(healthStore: store, configuration: config)
+            let builder = session.associatedWorkoutBuilder()
+            builder.dataSource = HKLiveWorkoutDataSource(
+                healthStore: store,
+                workoutConfiguration: config
+            )
+            self.session = session
+            self.builder = builder
+
+            session.startActivity(with: .now)
+            try await builder.beginCollection(at: .now)
             startHRQuery()
         } catch {
             print("[WorkoutSession] start failed: \(error)")
@@ -77,8 +87,6 @@ final class WorkoutSession: NSObject {
 
         let calories = workout.totalEnergyBurned?.doubleValue(for: .kilocalorie())
         let durationS = Int(workout.duration)
-
-        // Query HR statistics over the workout window
         let hrStats = await fetchHRStats(start: workout.startDate, end: workout.endDate)
 
         var result: [String: Any] = ["duration_s": durationS]
@@ -96,8 +104,11 @@ final class WorkoutSession: NSObject {
         guard let hrType = HKObjectType.quantityType(forIdentifier: .heartRate) else { return nil }
         let pred = HKQuery.predicateForSamples(withStart: start, end: end)
         return try? await withCheckedThrowingContinuation { cont in
-            let q = HKStatisticsQuery(quantityType: hrType, quantitySamplePredicate: pred,
-                                     options: [.discreteAverage, .discreteMax]) { _, stats, err in
+            let q = HKStatisticsQuery(
+                quantityType: hrType,
+                quantitySamplePredicate: pred,
+                options: [.discreteAverage, .discreteMax]
+            ) { _, stats, err in
                 if let err { cont.resume(throwing: err) } else { cont.resume(returning: stats) }
             }
             store.execute(q)

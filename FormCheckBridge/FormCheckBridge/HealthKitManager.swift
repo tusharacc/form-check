@@ -53,10 +53,17 @@ final class HealthKitManager {
 
     // MARK: - Sleep helpers
 
+    /// Returns a predicate that restricts samples to Apple Health's own aggregated source,
+    /// avoiding double-counting when iPhone and Watch both record sleep/HR independently.
+    private var appleHealthSourcePredicate: NSPredicate {
+        HKQuery.predicateForObjects(from: [HKSource.default()])
+    }
+
     private func avgSleepHours(nights: Int) async -> Double? {
         guard let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
-        let start = Calendar.current.date(byAdding: .day, value: -nights, to: .now)!
-        let pred  = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let start    = Calendar.current.date(byAdding: .day, value: -nights, to: .now)!
+        let timePred = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let pred     = NSCompoundPredicate(andPredicateWithSubpredicates: [timePred, appleHealthSourcePredicate])
         let asleepValues: Set<Int> = [
             HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
             HKCategoryValueSleepAnalysis.asleepCore.rawValue,
@@ -87,9 +94,10 @@ final class HealthKitManager {
     }
 
     private func lastNightSleepHours() async -> Double? {
-        let start = Calendar.current.date(byAdding: .hour, value: -36, to: .now)!
+        let start    = Calendar.current.date(byAdding: .hour, value: -36, to: .now)!
         guard let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
-        let pred = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let timePred = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let pred     = NSCompoundPredicate(andPredicateWithSubpredicates: [timePred, appleHealthSourcePredicate])
         let asleepValues: Set<Int> = [
             HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
             HKCategoryValueSleepAnalysis.asleepCore.rawValue,

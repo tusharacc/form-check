@@ -27,7 +27,8 @@ final class BridgeServer {
             listener.service = service
             self.listener = listener
 
-            listener.stateUpdateHandler = { state in
+            listener.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
                 if case .ready = state {
                     let addr = self.localIPAddress() ?? "iphone.local"
                     onReady("http://\(addr):\(Self.port)")
