@@ -1,0 +1,28 @@
+{
+  "name": "apple-watch-shortcuts-bridge-upgrade",
+  "type": "upgrade",
+  "workflowType": "full",
+  "created": "2026-05-01T00:00:00Z",
+  "currentPhase": "po",
+  "status": "active",
+  "branch": "upgrade/apple-watch-shortcuts-bridge-upgrade",
+  "roles": {
+    "po": { "status": "in-progress", "completed": null },
+    "architect": { "status": "pending", "completed": null },
+    "developer": { "status": "pending", "completed": null },
+    "reviewer": { "status": "pending", "completed": null },
+    "tester": { "status": "pending", "completed": null },
+    "executor": { "status": "pending", "completed": null },
+    "po-approval": { "status": "pending", "completed": null }
+  },
+  "artifacts": {
+    "po": "artifacts/apple-watch-shortcuts-bridge-upgrade.po.md",
+    "architect": null,
+    "developer": null,
+    "reviewer": null,
+    "tester": null,
+    "executor": null,
+    "po-approval": null
+  },
+  "timelines": {}
+}
