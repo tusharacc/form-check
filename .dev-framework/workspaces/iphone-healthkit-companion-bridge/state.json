@@ -8,7 +8,7 @@
   "branch": "feature/iphone-healthkit-companion-bridge",
   "roles": {
     "po": { "status": "complete", "completed": "2026-05-01T00:00:00Z" },
-    "architect": { "status": "in-progress", "completed": null },
+    "architect": { "status": "complete", "completed": "2026-05-01T00:01:00Z" },
     "developer": { "status": "pending", "completed": null },
     "reviewer": { "status": "pending", "completed": null },
     "tester": { "status": "pending", "completed": null },
