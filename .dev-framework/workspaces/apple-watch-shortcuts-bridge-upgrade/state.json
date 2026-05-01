@@ -4,7 +4,9 @@
   "workflowType": "full",
   "created": "2026-05-01T00:00:00Z",
   "currentPhase": "po",
-  "status": "active",
+  "status": "archived",
+  "archivedDate": "2026-05-01T00:00:00Z",
+  "archiveReason": "superseded by iphone-healthkit-companion-bridge new-feature",
   "branch": "upgrade/apple-watch-shortcuts-bridge-upgrade",
   "roles": {
     "po": { "status": "in-progress", "completed": null },
