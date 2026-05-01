@@ -24,7 +24,7 @@ import websockets
 from analyzer    import Analyzer, FormCheckResult
 from calibrator  import Calibrator, CalibrationError
 from camera      import Camera
-from journal     import init_db, start_session, log_event, end_session, update_session_video
+from journal     import init_db, start_session, log_event, end_session, update_session_video, update_session_biometrics
 from logger      import get_logger, log_path
 from recorder    import SessionRecorder
 from voice       import VoiceEngine
@@ -470,6 +470,15 @@ async def handle_client(websocket) -> None:
                 if video_path is not None and sid is not None:
                     update_session_video(sid, str(video_path))
 
+                # Step 2b — fetch biometrics from companion app (non-blocking wait for HK write)
+                await asyncio.sleep(4)
+                session_bio = await loop.run_in_executor(None, watch.get_session_data)
+                if session_bio and sid is not None:
+                    await loop.run_in_executor(
+                        None,
+                        lambda: update_session_biometrics(sid, **session_bio),
+                    )
+
                 # Step 3 — sample keyframes
                 keyframes = []
                 if video_path is not None:
@@ -521,11 +530,19 @@ async def handle_client(websocket) -> None:
                             exercises.append(name)
                             seen.add(name)
 
-                await websocket.send(json.dumps({
+                summary_msg: dict = {
                     "type":       "session_summary",
                     "exercises":  exercises,
                     "total_reps": angle_reps,
-                }))
+                }
+                if session_bio:
+                    if session_bio.get("calories") is not None:
+                        summary_msg["calories"] = round(session_bio["calories"])
+                    if session_bio.get("avg_hr") is not None:
+                        summary_msg["avg_hr"] = session_bio["avg_hr"]
+                    if session_bio.get("max_hr") is not None:
+                        summary_msg["max_hr"] = session_bio["max_hr"]
+                await websocket.send(json.dumps(summary_msg))
                 slog.info(
                     "session_summary sent — exercises=%s total_reps=%d",
                     exercises, angle_reps,
@@ -611,7 +628,8 @@ async def handle_client(websocket) -> None:
                 log.info("generate_report requested — past %d days", days)
                 await websocket.send(json.dumps({"type": "report_loading"}))
                 try:
-                    report = await loop.run_in_executor(None, generate_report, days)
+                    health_ctx = await loop.run_in_executor(None, watch.get_weekly_health)
+                    report = await loop.run_in_executor(None, generate_report, days, health_ctx)
                     await websocket.send(json.dumps({"type": "report", "data": report}))
                     log.info("report sent to client")
                 except Exception as _rep_err:

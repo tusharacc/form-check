@@ -167,7 +167,24 @@ _PLAN_SCHEMA = (
 )
 
 
-def _ollama_plan(agg: dict) -> dict:
+def _health_context_lines(health_context: dict | None) -> str:
+    if not health_context:
+        return ""
+    lines = ["\n\nRecent health data from Apple Watch:"]
+    mapping = {
+        "sleep_avg_hours":       "Average sleep (last 7 nights): {:.1f} hours",
+        "sleep_last_night_hours":"Sleep last night: {:.1f} hours",
+        "resting_hr_avg":        "Resting heart rate (7-day avg): {} bpm",
+        "vo2max":                "VO2 max: {:.1f} ml/kg/min",
+    }
+    for key, template in mapping.items():
+        val = health_context.get(key)
+        if val is not None:
+            lines.append("  " + template.format(val))
+    return "\n".join(lines) if len(lines) > 1 else ""
+
+
+def _ollama_plan(agg: dict, health_context: dict | None = None) -> dict:
     """Call Ollama to generate the plan; returns parsed dict or fallback."""
     prompt = (
         f"Here is my workout history for the past 30 days:\n\n"
@@ -177,6 +194,7 @@ def _ollama_plan(agg: dict) -> dict:
         + "\n".join(f"  {k}: {v} session(s)" for k, v in agg["category_counts"].items())
         + f"\n\nExercises performed (most frequent first):\n"
         + "\n".join(f"  {ex}: {cnt} session(s)" for ex, cnt in list(agg["exercise_counts"].items())[:15])
+        + _health_context_lines(health_context)
         + f"\n\nGenerate a 5-day workout plan for next week using this schema:\n{_PLAN_SCHEMA}"
     )
 
@@ -209,7 +227,7 @@ def _ollama_plan(agg: dict) -> dict:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def generate_report(days: int = 30) -> dict:
+def generate_report(days: int = 30, health_context: dict | None = None) -> dict:
     """Build the full weekly report and return a JSON-serialisable dict.
 
     Blocking — always call via loop.run_in_executor from async code.
@@ -219,13 +237,12 @@ def generate_report(days: int = 30) -> dict:
     history = _query_history(days)
     agg     = _aggregate(history)
 
-    # Annotate each exercise with its body-part category for the frontend
     categorised = [
         {"name": ex, "category": _categorize(ex), "sessions": cnt}
         for ex, cnt in agg["exercise_counts"].items()
     ]
 
-    plan_data = _ollama_plan(agg)
+    plan_data = _ollama_plan(agg, health_context)
 
     report = {
         "period_days":    days,

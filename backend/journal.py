@@ -45,13 +45,21 @@ def init_db(db_path: str | None = None) -> None:
             tip        TEXT
         )
     """)
-    # Safe migration: add video_path column if it doesn't exist yet
-    try:
-        conn.cursor().execute("ALTER TABLE sessions ADD COLUMN video_path TEXT")
-        conn.commit()
-        log.info("journal: added video_path column to sessions table")
-    except sqlite3.OperationalError:
-        pass  # column already exists
+    # Additive migrations — safe to run on every startup
+    _migrations = [
+        ("video_path TEXT",   "ALTER TABLE sessions ADD COLUMN video_path TEXT"),
+        ("calories REAL",     "ALTER TABLE sessions ADD COLUMN calories REAL"),
+        ("avg_hr INTEGER",    "ALTER TABLE sessions ADD COLUMN avg_hr INTEGER"),
+        ("max_hr INTEGER",    "ALTER TABLE sessions ADD COLUMN max_hr INTEGER"),
+        ("duration_s INTEGER","ALTER TABLE sessions ADD COLUMN duration_s INTEGER"),
+    ]
+    for label, sql in _migrations:
+        try:
+            conn.cursor().execute(sql)
+            conn.commit()
+            log.info("journal: added column %s to sessions table", label)
+        except sqlite3.OperationalError:
+            pass  # column already exists
     conn.close()
 
 
@@ -100,6 +108,26 @@ def update_session_video(session_id: int, video_path: str) -> None:
     conn.commit()
     conn.close()
     log.info("journal: session_id=%d video_path set to %s", session_id, video_path)
+
+
+def update_session_biometrics(
+    session_id: int,
+    calories: float | None,
+    avg_hr: int | None,
+    max_hr: int | None,
+    duration_s: int | None,
+) -> None:
+    conn = _conn()
+    conn.execute(
+        "UPDATE sessions SET calories=?, avg_hr=?, max_hr=?, duration_s=? WHERE id=?",
+        [calories, avg_hr, max_hr, duration_s, session_id],
+    )
+    conn.commit()
+    conn.close()
+    log.info(
+        "journal: biometrics stored for session_id=%d cal=%.0f avg_hr=%s max_hr=%s dur=%ss",
+        session_id, calories or 0, avg_hr, max_hr, duration_s,
+    )
 
 
 def get_sessions() -> list:
