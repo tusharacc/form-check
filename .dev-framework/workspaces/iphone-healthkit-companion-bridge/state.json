@@ -3,14 +3,14 @@
   "type": "feature",
   "workflowType": "full",
   "created": "2026-05-01T00:00:00Z",
-  "currentPhase": "reviewer",
+  "currentPhase": "developer",
   "status": "active",
   "branch": "feature/iphone-healthkit-companion-bridge",
   "roles": {
     "po": { "status": "complete", "completed": "2026-05-01T00:00:00Z" },
     "architect": { "status": "complete", "completed": "2026-05-01T00:01:00Z" },
-    "developer": { "status": "complete", "completed": "2026-05-01T00:03:00Z" },
-    "reviewer": { "status": "in-progress", "completed": null },
+    "developer": { "status": "in-progress", "completed": null },
+    "reviewer": { "status": "complete", "completed": "2026-05-01T00:05:00Z" },
     "tester": { "status": "pending", "completed": null },
     "executor": { "status": "pending", "completed": null },
     "po-approval": { "status": "pending", "completed": null }
@@ -30,6 +30,8 @@
     "architect_complete": "2026-05-01T00:01:00Z",
     "developer_start": "2026-05-01T00:02:00Z",
     "developer_complete": "2026-05-01T00:03:00Z",
-    "reviewer_start": "2026-05-01T00:04:00Z"
+    "reviewer_start": "2026-05-01T00:04:00Z",
+    "reviewer_complete": "2026-05-01T00:05:00Z",
+    "developer_start_2": "2026-05-01T00:06:00Z"
   }
 }
