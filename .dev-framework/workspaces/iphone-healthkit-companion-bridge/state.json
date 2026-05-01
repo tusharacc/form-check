@@ -3,13 +3,13 @@
   "type": "feature",
   "workflowType": "full",
   "created": "2026-05-01T00:00:00Z",
-  "currentPhase": "architect",
+  "currentPhase": "developer",
   "status": "active",
   "branch": "feature/iphone-healthkit-companion-bridge",
   "roles": {
     "po": { "status": "complete", "completed": "2026-05-01T00:00:00Z" },
     "architect": { "status": "complete", "completed": "2026-05-01T00:01:00Z" },
-    "developer": { "status": "pending", "completed": null },
+    "developer": { "status": "in-progress", "completed": null },
     "reviewer": { "status": "pending", "completed": null },
     "tester": { "status": "pending", "completed": null },
     "executor": { "status": "pending", "completed": null },
@@ -18,7 +18,7 @@
   "artifacts": {
     "po": "artifacts/iphone-healthkit-companion-bridge.po.md",
     "architect": "artifacts/iphone-healthkit-companion-bridge.architect.md",
-    "developer": null,
+    "developer": "artifacts/iphone-healthkit-companion-bridge.developer.md",
     "reviewer": null,
     "tester": null,
     "executor": null,
@@ -26,6 +26,8 @@
   },
   "timelines": {
     "po_complete": "2026-05-01T00:00:00Z",
-    "architect_start": "2026-05-01T00:00:00Z"
+    "architect_start": "2026-05-01T00:00:00Z",
+    "architect_complete": "2026-05-01T00:01:00Z",
+    "developer_start": "2026-05-01T00:02:00Z"
   }
 }
